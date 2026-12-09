@@ -3,7 +3,7 @@
 담임교사가 날짜별로 학생의 **출석·지각·결석**을 버튼 한 번으로 체크하고, 학생별 출석 기록을 모아 보는 웹앱입니다.
 종이 출석부나 엑셀 대신 휴대폰으로 바로 체크할 수 있게 만들었습니다.
 
-- **배포 주소:** https://(배포 후 입력).vercel.app
+- **배포 주소:** https://class-attendance-eta.vercel.app
 - **AI 활용 기록:** [docs/AI활용기록.md](docs/AI활용기록.md)
 
 ## 주요 기능
@@ -39,12 +39,12 @@
 - 두 테이블 모두 RLS를 켜고 정책을 두지 않았습니다. 브라우저용 공개 키로는 접근할 수 없고, 서버 환경변수의 비밀 키를 쓰는 API만 DB에 접근합니다.
 
 ## 보안과 키 관리
-- `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `TEACHER_PIN`은 Vercel 환경변수에만 저장합니다. 저장소에는 예시 파일(`.env.example`)만 있습니다.
+- `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `TEACHER_PIN`은 Vercel 환경변수에만 저장합니다. 코드에는 키 값이 없고, `.gitignore`로 `.env` 파일을 제외했습니다.
 - 모든 입력은 서버에서 검증하고(`lib/validate.js`), DB 오류의 상세 내용은 화면에 보여 주지 않습니다.
 
 ## 실행 방법
 1. Supabase에서 새 프로젝트를 만들고 SQL Editor에서 `supabase/schema.sql`을 실행합니다.
-2. GitHub 저장소를 Vercel에서 Import하고(Framework Preset: Other), 환경변수 3개를 등록한 뒤 Deploy합니다.
+2. GitHub 저장소를 Vercel에서 Import하고(Framework Preset: Other), 환경변수 3개(`SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `TEACHER_PIN`)를 등록한 뒤 Deploy합니다.
 3. 테스트: `npm test` (Node.js 20 이상)
 
 ## AI 협업 (Claude)
