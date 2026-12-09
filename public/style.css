@@ -1,0 +1,107 @@
+:root {
+  --bg: #f6f7f9;
+  --card: #ffffff;
+  --text: #1f2933;
+  --muted: #6b7280;
+  --line: #e5e7eb;
+  --main: #2563eb;
+  --present: #16a34a;
+  --late: #d97706;
+  --absent: #dc2626;
+  --radius: 12px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+  line-height: 1.5;
+}
+
+main { max-width: 640px; margin: 0 auto; padding: 16px; }
+
+header h1 { font-size: 1.5rem; margin: 8px 0 4px; }
+header p { margin: 0 0 12px; color: var(--muted); }
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 12px;
+}
+
+.card h2 { font-size: 1.1rem; margin: 0 0 12px; }
+
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+input, button { font: inherit; }
+
+input[type="text"], input[type="password"], input[type="date"] {
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+button {
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+}
+
+button.primary { background: var(--main); border-color: var(--main); color: #fff; }
+button.danger { color: var(--absent); border-color: #fecaca; }
+button:disabled { opacity: 0.5; cursor: wait; }
+
+.small { font-size: 0.85rem; color: var(--muted); }
+
+.message { padding: 10px 12px; border-radius: 8px; margin-bottom: 12px; }
+.message.info { background: #eff6ff; color: #1e40af; }
+.message.error { background: #fef2f2; color: #991b1b; }
+.message.ok { background: #f0fdf4; color: #166534; }
+
+.summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; text-align: center; }
+.summary div { background: var(--bg); border-radius: 8px; padding: 8px 4px; }
+.summary b { display: block; font-size: 1.3rem; }
+
+ul.list { list-style: none; margin: 0; padding: 0; }
+ul.list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+ul.list li:first-child { border-top: none; }
+
+.name a { color: var(--text); font-weight: 600; text-decoration: none; }
+.name a:hover { text-decoration: underline; }
+
+.status-buttons { display: flex; gap: 6px; }
+.status-buttons button.on[data-status="출석"] { background: var(--present); border-color: var(--present); color: #fff; }
+.status-buttons button.on[data-status="지각"] { background: var(--late); border-color: var(--late); color: #fff; }
+.status-buttons button.on[data-status="결석"] { background: var(--absent); border-color: var(--absent); color: #fff; }
+
+.badge { padding: 2px 10px; border-radius: 999px; color: #fff; font-size: 0.9rem; }
+.badge.출석 { background: var(--present); }
+.badge.지각 { background: var(--late); }
+.badge.결석 { background: var(--absent); }
+
+.empty { color: var(--muted); text-align: center; padding: 16px 0; margin: 0; }
+
+a.back { color: var(--main); text-decoration: none; }
+
+@media (max-width: 480px) {
+  main { padding: 12px; }
+  ul.list li { flex-direction: column; align-items: stretch; }
+  .status-buttons button { flex: 1; }
+}

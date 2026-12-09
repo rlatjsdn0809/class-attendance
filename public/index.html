@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>우리 반 출석부</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>우리 반 출석부</h1>
+    <p>날짜를 고르고 학생마다 출석·지각·결석을 눌러 체크합니다.</p>
+  </header>
+
+  <form id="pin-form" class="card row">
+    <input id="pin" type="password" placeholder="교사 PIN" autocomplete="off" aria-label="교사 PIN">
+    <button type="submit">PIN 저장</button>
+    <span id="pin-state" class="small"></span>
+  </form>
+
+  <div id="message" class="message" role="status" aria-live="polite" hidden></div>
+
+  <section class="card">
+    <div class="row">
+      <input id="date" type="date" aria-label="출석 날짜">
+      <button id="today" type="button">오늘</button>
+    </div>
+    <div class="summary" style="margin-top:12px">
+      <div><b id="count-present">0</b>출석</div>
+      <div><b id="count-late">0</b>지각</div>
+      <div><b id="count-absent">0</b>결석</div>
+      <div><b id="count-none">0</b>미체크</div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>학생 목록</h2>
+    <ul id="students" class="list"></ul>
+    <p id="empty" class="empty" hidden>아직 학생이 없습니다. 아래에서 추가해 주세요.</p>
+  </section>
+
+  <form id="add-form" class="card">
+    <h2>학생 추가</h2>
+    <div class="row">
+      <input id="new-name" type="text" maxlength="20" placeholder="이름 또는 별명 (20자 이하)" aria-label="새 학생 이름">
+      <button class="primary" type="submit">추가</button>
+    </div>
+    <p class="small">실명 대신 별명을 써도 됩니다.</p>
+  </form>
+</main>
+
+<script src="/common.js"></script>
+<script>
+  const STATUSES = ['출석', '지각', '결석'];
+  const dateInput = document.getElementById('date');
+  let students = [];
+  let records = {}; // student_id → 출석 기록
+
+  async function load() {
+    try {
+      const [s, a] = await Promise.all([
+        api('/api/students'),
+        api(`/api/attendance?date=${dateInput.value}`),
+      ]);
+      students = s;
+      records = Object.fromEntries(a.map((r) => [r.student_id, r]));
+      render();
+    } catch (e) {
+      showMessage(e.message, 'error');
+    }
+  }
+
+  function render() {
+    const list = document.getElementById('students');
+    list.replaceChildren();
+    document.getElementById('empty').hidden = students.length > 0;
+
+    for (const s of students) {
+      const li = document.createElement('li');
+      const name = document.createElement('span');
+      name.className = 'name';
+      const link = document.createElement('a');
+      link.href = `/student.html?id=${s.id}`;
+      link.textContent = s.name;
+      name.append(link);
+
+      const buttons = document.createElement('div');
+      buttons.className = 'status-buttons';
+      for (const status of STATUSES) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = status;
+        b.dataset.status = status;
+        if (records[s.id] && records[s.id].status === status) b.classList.add('on');
+        b.addEventListener('click', () => mark(s, status, b));
+        buttons.append(b);
+      }
+      li.append(name, buttons);
+      list.append(li);
+    }
+
+    const counts = { 출석: 0, 지각: 0, 결석: 0 };
+    for (const s of students) if (records[s.id]) counts[records[s.id].status] += 1;
+    document.getElementById('count-present').textContent = counts.출석;
+    document.getElementById('count-late').textContent = counts.지각;
+    document.getElementById('count-absent').textContent = counts.결석;
+    document.getElementById('count-none').textContent = students.length - counts.출석 - counts.지각 - counts.결석;
+  }
+
+  async function mark(student, status, button) {
+    button.disabled = true;
+    try {
+      const saved = await api('/api/attendance', {
+        method: 'POST',
+        body: { student_id: student.id, date: dateInput.value, status },
+      });
+      records[student.id] = saved;
+      render();
+      showMessage(`${student.name}: ${status}(으)로 저장했습니다.`, 'ok');
+    } catch (e) {
+      showMessage(e.message, 'error');
+      button.disabled = false;
+    }
+  }
+
+  document.getElementById('add-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const input = document.getElementById('new-name');
+    const name = input.value.trim();
+    if (!name) return showMessage('이름을 입력해 주세요.', 'error');
+    try {
+      await api('/api/students', { method: 'POST', body: { name } });
+      input.value = '';
+      showMessage(`${name} 학생을 추가했습니다.`, 'ok');
+      load();
+    } catch (err) {
+      showMessage(err.message, 'error');
+    }
+  });
+
+  dateInput.addEventListener('change', load);
+  document.getElementById('today').addEventListener('click', () => {
+    dateInput.value = todayString();
+    load();
+  });
+
+  setupPinBox();
+  dateInput.value = todayString();
+  load();
+</script>
+</body>
+</html>

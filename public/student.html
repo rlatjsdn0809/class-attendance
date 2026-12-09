@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>학생 출석 기록 · 우리 반 출석부</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main>
+  <header>
+    <p><a class="back" href="/">← 출석부로 돌아가기</a></p>
+    <h1 id="student-name">학생 기록</h1>
+    <p>이 학생의 날짜별 출석 기록입니다.</p>
+  </header>
+
+  <form id="pin-form" class="card row">
+    <input id="pin" type="password" placeholder="교사 PIN" autocomplete="off" aria-label="교사 PIN">
+    <button type="submit">PIN 저장</button>
+    <span id="pin-state" class="small"></span>
+  </form>
+
+  <div id="message" class="message" role="status" aria-live="polite" hidden></div>
+
+  <section class="card">
+    <h2>합계</h2>
+    <div class="summary">
+      <div><b id="count-present">0</b>출석</div>
+      <div><b id="count-late">0</b>지각</div>
+      <div><b id="count-absent">0</b>결석</div>
+      <div><b id="count-all">0</b>전체</div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>출석 기록</h2>
+    <ul id="records" class="list"></ul>
+    <p id="empty" class="empty" hidden>아직 출석 기록이 없습니다.</p>
+  </section>
+
+  <section class="card">
+    <h2>학생 정보 관리</h2>
+    <form id="rename-form" class="row">
+      <input id="rename" type="text" maxlength="20" aria-label="새 이름">
+      <button type="submit">이름 바꾸기</button>
+    </form>
+    <p class="small">학생을 삭제하면 이 학생의 출석 기록도 모두 지워집니다.</p>
+    <button id="delete-student" class="danger" type="button">학생 삭제</button>
+  </section>
+</main>
+
+<script src="/common.js"></script>
+<script>
+  const id = new URLSearchParams(location.search).get('id');
+  let student = null;
+
+  async function load() {
+    try {
+      const [s, records] = await Promise.all([
+        api(`/api/students?id=${encodeURIComponent(id)}`),
+        api(`/api/attendance?student_id=${encodeURIComponent(id)}`),
+      ]);
+      student = s;
+      document.getElementById('student-name').textContent = s.name;
+      document.getElementById('rename').value = s.name;
+      render(records);
+    } catch (e) {
+      showMessage(e.message, 'error');
+    }
+  }
+
+  function render(records) {
+    const list = document.getElementById('records');
+    list.replaceChildren();
+    document.getElementById('empty').hidden = records.length > 0;
+    const counts = { 출석: 0, 지각: 0, 결석: 0 };
+    for (const r of records) {
+      counts[r.status] += 1;
+      const li = document.createElement('li');
+      const left = document.createElement('span');
+      left.textContent = `${r.date} `;
+      const badge = document.createElement('span');
+      badge.className = `badge ${r.status}`;
+      badge.textContent = r.status;
+      left.append(badge);
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'danger';
+      del.textContent = '기록 삭제';
+      del.addEventListener('click', () => removeRecord(r));
+      li.append(left, del);
+      list.append(li);
+    }
+    document.getElementById('count-present').textContent = counts.출석;
+    document.getElementById('count-late').textContent = counts.지각;
+    document.getElementById('count-absent').textContent = counts.결석;
+    document.getElementById('count-all').textContent = records.length;
+  }
+
+  async function removeRecord(r) {
+    if (!confirm(`${r.date} 기록을 삭제할까요?`)) return;
+    try {
+      await api(`/api/attendance?id=${r.id}`, { method: 'DELETE' });
+      showMessage('기록을 삭제했습니다.', 'ok');
+      load();
+    } catch (e) {
+      showMessage(e.message, 'error');
+    }
+  }
+
+  document.getElementById('rename-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const name = document.getElementById('rename').value.trim();
+    if (!name) return showMessage('이름을 입력해 주세요.', 'error');
+    try {
+      await api(`/api/students?id=${encodeURIComponent(id)}`, { method: 'PATCH', body: { name } });
+      showMessage('이름을 바꿨습니다.', 'ok');
+      load();
+    } catch (err) {
+      showMessage(err.message, 'error');
+    }
+  });
+
+  document.getElementById('delete-student').addEventListener('click', async () => {
+    if (!student || !confirm(`${student.name} 학생과 출석 기록을 모두 삭제할까요?`)) return;
+    try {
+      await api(`/api/students?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+      location.href = '/';
+    } catch (e) {
+      showMessage(e.message, 'error');
+    }
+  });
+
+  setupPinBox();
+  if (!id) showMessage('학생 번호가 없습니다. 출석부에서 학생 이름을 눌러 들어와 주세요.', 'error');
+  else load();
+</script>
+</body>
+</html>
